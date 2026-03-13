@@ -39,13 +39,17 @@ export default class extends Controller {
   static targets = [
     "localVideo",
     "remoteVideo",
+    "remoteAudio",
     "status",
     "waitingOverlay",
+    "botOverlay",
+    "botVisualizer",
     "cableState",
     "iceState",
     "logPanel",
     "localStats",
-    "remoteStats"
+    "remoteStats",
+    "remoteLabel"
   ]
 
   static values = {
@@ -72,6 +76,7 @@ export default class extends Controller {
     if (this.subscription) this.subscription.unsubscribe()
     if (this.localStream)  this.localStream.getTracks().forEach(t => t.stop())
     Object.values(this.peers).forEach(pc => pc.close())
+    this.stopBotVisualizer()
   }
 
   // ─── Local media ──────────────────────────────────────────────────────────
@@ -204,9 +209,25 @@ export default class extends Controller {
 
     pc.ontrack = (event) => {
       this.log("ontrack from " + peerId.slice(0, 8) + " " + event.track.kind)
-      this.remoteVideoTarget.srcObject = event.streams[0]
-      if (this.hasWaitingOverlayTarget) this.waitingOverlayTarget.style.display = "none"
-      this.setStatus("Connected!")
+      const stream = event.streams[0]
+      const isBot = peerId.startsWith("bot-")
+
+      if (isBot || (event.track.kind === "audio" && !stream.getVideoTracks().length)) {
+        // Audio-only peer (bot) — play audio and show bot overlay
+        if (this.hasRemoteAudioTarget) this.remoteAudioTarget.srcObject = stream
+        if (this.hasWaitingOverlayTarget) this.waitingOverlayTarget.style.display = "none"
+        if (this.hasBotOverlayTarget) this.botOverlayTarget.style.display = ""
+        if (this.hasRemoteLabelTarget) this.remoteLabelTarget.textContent = "Audio Bot"
+        this.setStatus("Bot connected!")
+        this.startBotVisualizer(stream)
+      } else {
+        // Normal video+audio peer
+        this.remoteVideoTarget.srcObject = stream
+        if (this.hasWaitingOverlayTarget) this.waitingOverlayTarget.style.display = "none"
+        if (this.hasBotOverlayTarget) this.botOverlayTarget.style.display = "none"
+        if (this.hasRemoteLabelTarget) this.remoteLabelTarget.textContent = "Remote"
+        this.setStatus("Connected!")
+      }
     }
 
     pc.onicecandidate = (event) => {
@@ -391,10 +412,66 @@ export default class extends Controller {
     }
     delete this.pendingCandidates[peerId]
     this.stopStatsPolling()
+    this.stopBotVisualizer()
     if (this.hasRemoteVideoTarget)   this.remoteVideoTarget.srcObject = null
+    if (this.hasRemoteAudioTarget)   this.remoteAudioTarget.srcObject = null
     if (this.hasWaitingOverlayTarget) this.waitingOverlayTarget.style.display = ""
+    if (this.hasBotOverlayTarget) this.botOverlayTarget.style.display = "none"
+    if (this.hasRemoteLabelTarget) this.remoteLabelTarget.textContent = "Remote"
     this.setStatus("Peer disconnected — waiting for others…")
     this.setIceState("—")
+  }
+
+  // ─── Bot audio visualizer ─────────────────────────────────────────────────
+
+  startBotVisualizer(stream) {
+    this.stopBotVisualizer()
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+      const source = audioCtx.createMediaStreamSource(stream)
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 64
+      source.connect(analyser)
+
+      this._botAudioCtx = audioCtx
+      this._botAnalyser = analyser
+      this._botVisData = new Uint8Array(analyser.frequencyBinCount)
+
+      // Create bars
+      if (this.hasBotVisualizerTarget) {
+        this.botVisualizerTarget.innerHTML = ""
+        for (let i = 0; i < 16; i++) {
+          const bar = document.createElement("div")
+          bar.className = "viz-bar"
+          this.botVisualizerTarget.appendChild(bar)
+        }
+      }
+
+      const draw = () => {
+        if (!this._botAnalyser) return
+        this._botAnimFrame = requestAnimationFrame(draw)
+        this._botAnalyser.getByteFrequencyData(this._botVisData)
+        if (this.hasBotVisualizerTarget) {
+          const bars = this.botVisualizerTarget.querySelectorAll(".viz-bar")
+          const step = Math.floor(this._botVisData.length / bars.length)
+          bars.forEach((bar, i) => {
+            const val = this._botVisData[i * step] || 0
+            bar.style.height = Math.max(4, (val / 255) * 80) + "px"
+          })
+        }
+      }
+      draw()
+    } catch (e) {
+      this.log("Bot visualizer error: " + e.message, "warn")
+    }
+  }
+
+  stopBotVisualizer() {
+    if (this._botAnimFrame) cancelAnimationFrame(this._botAnimFrame)
+    if (this._botAudioCtx) this._botAudioCtx.close().catch(() => {})
+    this._botAudioCtx = null
+    this._botAnalyser = null
+    this._botVisData = null
   }
 
   // ─── Stats polling ────────────────────────────────────────────────────────

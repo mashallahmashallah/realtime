@@ -364,6 +364,54 @@ body {
   color: #64748b;
 }
 
+/* ── Invite Bot button ────────────────────────────────────────────────────── */
+.invite-bot-btn {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: none;
+  border-radius: 2rem;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 1rem;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+.invite-bot-btn:hover { opacity: 0.85; }
+
+/* ── Bot audio overlay ───────────────────────────────────────────────────── */
+.bot-audio-overlay {
+  align-items: center;
+  background: linear-gradient(135deg, #1a1f2e 0%, #0f172a 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+  justify-content: center;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 100%;
+  color: #10b981;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.bot-visualizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 80px;
+}
+
+.viz-bar {
+  width: 8px;
+  min-height: 4px;
+  background: linear-gradient(180deg, #10b981, #059669);
+  border-radius: 2px;
+  transition: height 0.08s ease-out;
+}
+
 /* ── Debug panel ──────────────────────────────────────────────────────────── */
 .debug-info {
   background: #1a1f2e;

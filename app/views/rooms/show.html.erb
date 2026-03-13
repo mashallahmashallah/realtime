@@ -18,6 +18,11 @@
     <a href="/" class="back-link">&larr; Lobby</a>
     <h1>Room: <span class="room-name"><%= @room %></span></h1>
     <div class="status-badge" data-webrtc-target="status">Starting camera…</div>
+    <%= button_to "Invite Audio Bot",
+        invite_bot_room_path(@room),
+        method: :post,
+        class: "invite-bot-btn",
+        data: { turbo: false } %>
   </header>
 
   <div class="room-body">
@@ -42,11 +47,17 @@
             autoplay
             playsinline
           ></video>
+          <%# Hidden audio element for audio-only peers (bot) %>
+          <audio data-webrtc-target="remoteAudio" autoplay></audio>
           <div class="waiting-overlay" data-webrtc-target="waitingOverlay">
             <p>Waiting for another person to join&hellip;</p>
-            <p class="hint">Share this URL with someone on your network.</p>
+            <p class="hint">Share this URL or click "Invite Audio Bot" to have the server join.</p>
           </div>
-          <span class="video-label">Remote</span>
+          <div class="bot-audio-overlay" data-webrtc-target="botOverlay" style="display:none;">
+            <div class="bot-visualizer" data-webrtc-target="botVisualizer"></div>
+            <p>Audio Bot Connected</p>
+          </div>
+          <span class="video-label" data-webrtc-target="remoteLabel">Remote</span>
           <div class="video-stats" data-webrtc-target="remoteStats"></div>
         </div>
       </div>
