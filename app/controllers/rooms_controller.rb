@@ -12,16 +12,16 @@ class RoomsController < ApplicationController
   end
 
   # POST /rooms/:id/invite_bot
-  # Spawns a Python audio bot that joins the room as a WebRTC peer.
+  # Spawns a Ruby audio bot that joins the room as a WebRTC peer.
   def invite_bot
     room = params[:id]
     audio_file = Rails.root.join("storage", "audio", "melody.wav")
     cable_url = "ws://localhost:3000/cable"
 
-    # Spawn the bot as a detached background process
-    bot_script = Rails.root.join("script", "audio_bot.py")
+    # Spawn the Ruby bot as a detached background process
+    bot_script = Rails.root.join("script", "audio_bot.rb")
     pid = spawn(
-      "python3", bot_script.to_s,
+      RbConfig.ruby, bot_script.to_s,
       "--room", room,
       "--url", cable_url,
       "--audio", audio_file.to_s,
@@ -29,7 +29,7 @@ class RoomsController < ApplicationController
     )
     Process.detach(pid)
 
-    Rails.logger.info "[AudioBot] Spawned bot PID=#{pid} for room=#{room}"
+    Rails.logger.info "[AudioBot] Spawned Ruby bot PID=#{pid} for room=#{room}"
 
     respond_to do |format|
       format.html { redirect_to room_path(room), notice: "Audio bot is joining the room..." }

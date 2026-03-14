@@ -407,6 +407,7 @@ DEPENDENCIES
   bundler-audit
   capybara
   debug
+  ffi
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
